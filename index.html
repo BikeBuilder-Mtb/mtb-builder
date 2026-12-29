@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BikeBuilder — MTB Custom Configurator</title>
+  <meta name="description" content="BikeBuilder — interactive full-suspension MTB customizer with live weight, price, and build sheet." />
+  <meta property="og:title" content="BikeBuilder — MTB Custom Configurator" />
+  <meta property="og:description" content="Собери свой двухподвес MTB с нуля: рамы, вилки, амортизаторы, тормоза, вес и цена в реальном времени." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #ea580c;
+      --accent-soft: #fff7ed;
+      --ok: #16a34a;
+      --accent-color: #111827;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand strong { font-size: 18px; letter-spacing: -0.02em; }
+    .brand span { font-size: 12px; color: var(--muted); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    main {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .preview-panel {
+      position: sticky;
+      top: 76px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    @media (max-width: 960px) {
+      .preview-panel { position: static; }
+    }
+    .studio-stage {
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #f3f4f6 70%, #e5e7eb 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      overflow: hidden;
+    }
+    .studio-stage svg { width: 100%; height: auto; display: block; }
+    .stats-strip {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .stats-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .stat small { display: block; font-size: 11px; color: var(--muted); }
+    .stat strong { font-size: 16px; }
+    .swatches-row {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .swatches { display: flex; align-items: center; gap: 6px; }
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px var(--border);
+      padding: 0;
+    }
+    .swatch.active { box-shadow: 0 0 0 2px var(--accent); }
+    .selectors { display: flex; flex-direction: column; gap: 10px; }
+    details.cat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    details.cat summary {
+      list-style: none;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    details.cat summary::-webkit-details-marker { display: none; }
+    .cat-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 500; }
+    .check { color: var(--ok); font-weight: 700; }
+    .options {
+      padding: 0 12px 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .opt {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .opt.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .opt .name { font-size: 13px; font-weight: 700; }
+    .opt .sub { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 680px;
+      width: calc(100% - 32px);
+      background: var(--surface);
+      color: var(--text);
+    }
+    dialog::backdrop { background: rgba(17, 24, 39, 0.45); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+    footer {
+      max-width: 1340px;
+      margin: 8px auto 28px;
+      padding: 0 20px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <strong>BikeBuilder</strong>
+      <span>MTB Custom Configurator</span>
+    </div>
+    <div class="nav-actions">
+      <span class="pill" id="progressPill">10/10 բաղադրիչ</span>
+      <button type="button" id="resetBtn">Վերականգնել</button>
+      <button type="button" class="primary" id="sheetBtn">Տեսնել ցուցակը</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="preview-panel">
+      <div class="studio-stage" id="bikeStage"></div>
+
+      <div class="stats-strip">
+        <div class="stat"><small>Ընդհանուր քաշ</small><strong id="statWeight">0.00 kg</strong></div>
+        <div class="stat"><small>Ընդհանուր գին</small><strong id="statPrice">$0</strong></div>
+        <div class="stat"><small>Քայլ (F / R)</small><strong id="statTravel">170 / 160 mm</strong></div>
+        <div class="stat"><small>Անիվի չափ</small><strong id="statWheel">29" / 27.5"</strong></div>
+      </div>
+
+      <div class="swatches-row">
+        <div>
+          <span>Շրջանակի գույն․ </span>
+          <span class="swatches" id="frameSwatches"></span>
+        </div>
+        <div>
+          <span>Անոդավորում․ </span>
+          <span class="swatches" id="accentSwatches"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="selectors" id="selectors"></section>
+  </main>
+
+  <footer>
+    <span>BikeBuilder Studio — Custom Full-Suspension MTB Configurator</span>
+    <span>Գներն ու քաշերը ցուցադրական են</span>
+  </footer>
+
+  <dialog id="sheetDialog">
+    <h3 style="margin:0 0 6px;">Build Spec Sheet</h3>
+    <div id="sheetSummary" style="font-size:13px;color:var(--muted);"></div>
+    <table>
+      <thead>
+        <tr><th>Բաժին</th><th>Մոդել</th><th>Քաշ</th><th>Գին</th></tr>
+      </thead>
+      <tbody id="sheetBody"></tbody>
+    </table>
+    <div class="dialog-actions">
+      <button type="button" id="copyBtn">Պատճենել ցուցակը</button>
+      <button type="button" class="primary" id="closeDialogBtn">Փակել</button>
+    </div>
+  </dialog>
+
+  <script>
+    const FRAME_COLORS = [
+      { name: "Obsidian", hex: "#1f2937" },
+      { name: "Signal Orange", hex: "#ea580c" },
+      { name: "Alpine White", hex: "#e5e7eb" },
+      { name: "Forest Green", hex: "#166534" },
+      { name: "Cobalt", hex: "#1d4ed8" }
+    ];
+
+    const ACCENT_COLORS = [
+      { name: "Black", hex: "#111827" },
+      { name: "Gold", hex: "#d97706" },
+      { name: "Red", hex: "#dc2626" },
+      { name: "Blue", hex: "#2563eb" },
+      { name: "Purple", hex: "#7c3aed" }
+    ];
+
+    const CATALOG = [
+      {
+        id: "frame",
+        title: "Շրջանակ (Frame)",
+        items: [
+          { id: "nomad", name: "Santa Cruz Nomad C", weight: 3180, price: 3699, wheel: '29" / 27.5"', rearTravel: 170 },
+          { id: "sb160", name: "Yeti SB160 Turq", weight: 3090, price: 3999, wheel: '29"', rearTravel: 160 },
+          { id: "stumpy", name: "Specialized Stumpjumper EVO", weight: 3120, price: 3499, wheel: '29" / 27.5"', rearTravel: 158 },
+          { id: "capra", name: "YT Capra MX Core 4", weight: 3260, price: 3199, wheel: '29" / 27.5"', rearTravel: 165 }
+        ]
+      },
+      {
+        id: "fork",
+        title: "Պատառաքաղ (Fork)",
+        items: [
+          { id: "fox38", name: "Fox 38 Factory Kashima", weight: 2390, price: 1199, travel: 170, stanchion: "#d4a843" },
+          { id: "zeb", name: "RockShox ZEB Ultimate", weight: 2340, price: 1099, travel: 170, stanchion: "#374151" },
+          { id: "lyrik", name: "RockShox Lyrik Ultimate", weight: 2040, price: 999, travel: 160, stanchion: "#374151" },
+          { id: "fox40", name: "Fox 40 Factory DH", weight: 2780, price: 1799, travel: 203, stanchion: "#d4a843" }
+        ]
+      },
+      {
+        id: "shock",
+        title: "Հետևի ամորտիզատոր (Rear Shock)",
+        items: [
+          { id: "floatx2", name: "Fox Float X2 Factory", weight: 670, price: 699, type: "air" },
+          { id: "dhx2", name: "Fox DHX2 Coil Factory", weight: 980, price: 799, type: "coil" },
+          { id: "superdeluxe", name: "RockShox Super Deluxe Ultimate", weight: 590, price: 629, type: "air" }
+        ]
+      },
+      {
+        id: "wheels",
+        title: "Անիվներ (Wheelset)",
+        items: [
+          { id: "ex1700", name: "DT Swiss EX 1700 Spline", weight: 2020, price: 899 },
+          { id: "reserve", name: "Santa Cruz Reserve 30 HD Carbon", weight: 1780, price: 1699 },
+          { id: "i9", name: "Industry Nine Enduro S", weight: 1910, price: 1249 }
+        ]
+      },
+      {
+        id: "tires",
+        title: "Անվադողեր (Tires)",
+        items: [
+          { id: "maxxis-blk", name: "Maxxis Assegai / DHR II (Black)", weight: 1920, price: 160, tanWall: false },
+          { id: "maxxis-tan", name: "Maxxis Assegai / DHR II (Tan-Wall)", weight: 1960, price: 175, tanWall: true }
+        ]
+      },
+      {
+        id: "drivetrain",
+        title: "Տրանսմիսիա (Drivetrain)",
+        items: [
+          { id: "xx-eagle", name: "SRAM XX Eagle Transmission", weight: 1380, price: 1650 },
+          { id: "xtr", name: "Shimano XTR M9100 12-spd", weight: 1340, price: 1390 },
+          { id: "gx-eagle", name: "SRAM GX Eagle Lunar", weight: 1590, price: 680 }
+        ]
+      },
+      {
+        id: "brakes",
+        title: "Արգելակներ (Brakes)",
+        items: [
+          { id: "xtr-brakes", name: "Shimano XTR M9120 4-Piston", weight: 610, price: 580 },
+          { id: "maven", name: "SRAM Maven Ultimate", weight: 680, price: 640 },
+          { id: "hope-v4", name: "Hope Tech 4 V4", weight: 740, price: 690 }
+        ]
+      },
+      {
+        id: "cockpit",
+        title: "Կոկպիտ (Bar & Stem)",
+        items: [
+          { id: "renthal", name: "Renthal Fatbar Carbon 35", weight: 345, price: 269 },
+          { id: "oneup-bar", name: "OneUp Carbon Bar + Stem", weight: 365, price: 259 },
+          { id: "raceface", name: "Race Face Turbine R 35", weight: 410, price: 199 }
+        ]
+      },
+      {
+        id: "dropper",
+        title: "Նստատեղ և Դրոպեր (Dropper)",
+        items: [
+          { id: "transfer", name: "Fox Transfer Factory Kashima", weight: 760, price: 479 },
+          { id: "oneup-drop", name: "OneUp Dropper V2 + Saddle", weight: 710, price: 329 },
+          { id: "reverb-axs", name: "RockShox Reverb AXS", weight: 830, price: 799 }
+        ]
+      },
+      {
+        id: "pedals",
+        title: "Պեդալներ (Pedals)",
+        items: [
+          { id: "stamp7", name: "Crankbrothers Stamp 7", weight: 380, price: 179 },
+          { id: "oneup-ped", name: "OneUp Aluminum Pedals", weight: 355, price: 159 },
+          { id: "hope-f22", name: "Hope F22 Flat Pedals", weight: 390, price: 215 }
+        ]
+      }
+    ];
+
+    const state = {
+      frameColor: FRAME_COLORS[1].hex,
+      accentColor: ACCENT_COLORS[1].hex,
+      selected: Object.fromEntries(CATALOG.map(c => [c.id, c.items[0].id]))
+    };
+
+    function getSelected(catId) {
+      const cat = CATALOG.find(c => c.id === catId);
+      return cat.items.find(i => i.id === state.selected[catId]) || cat.items[0];
+    }
+
+    function renderBikeSVG() {
+      const frame = getSelected("frame");
+      const fork = getSelected("fork");
+      const shock = getSelected("shock");
+      const tires = getSelected("tires");
+      const fc = state.frameColor;
+      const ac = state.accentColor;
+      const tireSide = tires.tanWall ? "#b68b5a" : "#26292e";
+
+      const rearAxle = { x: 245, y: 315 };
+      const frontAxle = { x: 755, y: 315 };
+      const bb = { x: 470, y: 322 };
+      const shockTop = { x: 495, y: 216 };
+      const shockBottom = { x: 422, y: 274 };
+
+      const spokes = (cx, cy, r) => {
+        let out = "";
+        for (let i = 0; i < 18; i++) {
+          const a1 = (i * 20) * Math.PI / 180;
+          const a2 = a1 + 0.55;
+          out += `<line x1="${(cx + Math.cos(a1) * 24).toFixed(1)}" y1="${(cy + Math.sin(a1) * 24).toFixed(1)}" x2="${(cx + Math.cos(a2) * r).toFixed(1)}" y2="${(cy + Math.sin(a2) * r).toFixed(1)}" stroke="#9ca3af" stroke-width="1.2" opacity="0.8"/>`;
+        }
+        return out;
+      };
+
+      const shockInner = shock.type === "coil"
+        ? `
+          <line x1="${shockTop.x}" y1="${shockTop.y}" x2="${shockBottom.x}" y2="${shockBottom.y}" stroke="#374151" stroke-width="12" stroke-linecap="round"/>
+          <line x1="${shockTop.x}" y1="${shockTop.y}" x2="${shockBottom.x}" y2="${shockBottom.y}" stroke="${ac}" stroke-width="6" stroke-dasharray="5 5" stroke-linecap="round"/>
+        `
+        : `
+          <line x1="${shockTop.x}" y1="${shockTop.y}" x2="${shockBottom.x}" y2="${shockBottom.y}" stroke="#4b5563" stroke-width="13" stroke-linecap="round"/>
+          <line x1="${shockTop.x}" y1="${shockTop.y}" x2="${(shockTop.x + shockBottom.x) / 2}" y2="${(shockTop.y + shockBottom.y) / 2}" stroke="#d1d5db" stroke-width="7" stroke-linecap="round"/>
+        `;
+
+      document.getElementById("bikeStage").innerHTML = `
+        <svg viewBox="0 0 1000 470" role="img" aria-label="BikeBuilder MTB Preview">
+          <defs>
+            <linearGradient id="frameGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${fc}"/>
+              <stop offset="100%" stop-color="#0f172a" stop-opacity="0.35"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="500" cy="432" rx="360" ry="14" fill="#111827" opacity="0.12"/>
+
+          <!-- Rear Wheel -->
+          <circle cx="${rearAxle.x}" cy="${rearAxle.y}" r="118" fill="none" stroke="#1f2937" stroke-width="20"/>
+          <circle cx="${rearAxle.x}" cy="${rearAxle.y}" r="107" fill="none" stroke="${tireSide}" stroke-width="4"/>
+          <circle cx="${rearAxle.x}" cy="${rearAxle.y}" r="100" fill="none" stroke="#374151" stroke-width="5"/>
+          ${spokes(rearAxle.x, rearAxle.y, 98)}
+          <circle cx="${rearAxle.x}" cy="${rearAxle.y}" r="54" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 4"/>
+          <circle cx="${rearAxle.x}" cy="${rearAxle.y}" r="14" fill="${ac}"/>
+
+          <!-- Front Wheel -->
+          <circle cx="${frontAxle.x}" cy="${frontAxle.y}" r="118" fill="none" stroke="#1f2937" stroke-width="20"/>
+          <circle cx="${frontAxle.x}" cy="${frontAxle.y}" r="107" fill="none" stroke="${tireSide}" stroke-width="4"/>
+          <circle cx="${frontAxle.x}" cy="${frontAxle.y}" r="100" fill="none" stroke="#374151" stroke-width="5"/>
+          ${spokes(frontAxle.x, frontAxle.y, 98)}
+          <circle cx="${frontAxle.x}" cy="${frontAxle.y}" r="58" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 4"/>
+          <circle cx="${frontAxle.x}" cy="${frontAxle.y}" r="14" fill="${ac}"/>
+
+          <!-- Rear Triangle -->
+          <path d="M ${rearAxle.x} ${rearAxle.y} L ${bb.x} ${bb.y} L 420 220 L ${rearAxle.x} ${rearAxle.y}" fill="none" stroke="${fc}" stroke-width="11" stroke-linejoin="round"/>
+
+          <!-- Main Frame -->
+          <path d="M ${bb.x} ${bb.y} Q 565 250 658 146 L 562 152 Q 492 178 422 216 L ${bb.x} ${bb.y} Z" fill="url(#frameGrad)" stroke="${fc}" stroke-width="4" stroke-linejoin="round"/>
+          <rect x="646" y="130" width="32" height="58" rx="6" transform="rotate(-24 662 159)" fill="${fc}"/>
+
+          <!-- Rocker Link -->
+          <polygon points="412,202 496,192 508,224 426,232" fill="#374151"/>
+          <circle cx="495" cy="216" r="6" fill="${ac}"/>
+          <circle cx="422" cy="274" r="6" fill="${ac}"/>
+
+          <!-- Rear Shock -->
+          ${shockInner}
+
+          <!-- Fork -->
+          <line x1="664" y1="158" x2="714" y2="245" stroke="${fork.stanchion}" stroke-width="15" stroke-linecap="round"/>
+          <line x1="708" y1="236" x2="${frontAxle.x}" y2="${frontAxle.y}" stroke="#1f2937" stroke-width="20" stroke-linecap="round"/>
+          <circle cx="${frontAxle.x}" cy="${frontAxle.y}" r="7" fill="${ac}"/>
+
+          <!-- Cockpit -->
+          <path d="M 656 135 L 638 96 L 678 96" fill="none" stroke="${ac}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 636 96 Q 618 82 595 92" fill="none" stroke="#111827" stroke-width="8" stroke-linecap="round"/>
+
+          <!-- Dropper & Saddle -->
+          <line x1="${bb.x}" y1="${bb.y}" x2="392" y2="152" stroke="#9ca3af" stroke-width="9" stroke-linecap="round"/>
+          <path d="M 332 146 Q 388 140 442 148 Q 418 162 340 160 Z" fill="#111827"/>
+
+          <!-- Drivetrain & Pedals -->
+          <circle cx="${rearAxle.x}" cy="${rearAxle.y}" r="26" fill="none" stroke="#6b7280" stroke-width="5" stroke-dasharray="4 3"/>
+          <circle cx="${bb.x}" cy="${bb.y}" r="22" fill="#374151"/>
+          <path d="M ${rearAxle.x} ${rearAxle.y - 25} L ${bb.x} ${bb.y - 21} M ${rearAxle.x} ${rearAxle.y + 25} L ${bb.x} ${bb.y + 21}" stroke="#4b5563" stroke-width="3"/>
+          <line x1="${bb.x}" y1="${bb.y}" x2="495" y2="374" stroke="#111827" stroke-width="9" stroke-linecap="round"/>
+          <rect x="478" y="370" width="34" height="12" rx="3" fill="${ac}"/>
+        </svg>
+      `;
+    }
+
+    function updateStats() {
+      let weightG = 0;
+      let price = 0;
+      CATALOG.forEach(cat => {
+        const item = getSelected(cat.id);
+        weightG += item.weight;
+        price += item.price;
+      });
+      const frame = getSelected("frame");
+      const fork = getSelected("fork");
+      document.getElementById("statWeight").textContent = (weightG / 1000).toFixed(2) + " kg";
+      document.getElementById("statPrice").textContent = "$" + price.toLocaleString();
+      document.getElementById("statTravel").textContent = `${fork.travel || 170} / ${frame.rearTravel || 160} mm`;
+      document.getElementById("statWheel").textContent = frame.wheel || '29"';
+      document.getElementById("progressPill").textContent = `${CATALOG.length}/${CATALOG.length} բաղադրիչ`;
+    }
+
+    function renderSwatches() {
+      const fWrap = document.getElementById("frameSwatches");
+      fWrap.innerHTML = "";
+      FRAME_COLORS.forEach(c => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch" + (state.frameColor === c.hex ? " active" : "");
+        btn.style.background = c.hex;
+        btn.title = c.name;
+        btn.onclick = () => { state.frameColor = c.hex; renderAll(); };
+        fWrap.appendChild(btn);
+      });
+
+      const aWrap = document.getElementById("accentSwatches");
+      aWrap.innerHTML = "";
+      ACCENT_COLORS.forEach(c => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch" + (state.accentColor === c.hex ? " active" : "");
+        btn.style.background = c.hex;
+        btn.title = c.name;
+        btn.onclick = () => { state.accentColor = c.hex; renderAll(); };
+        aWrap.appendChild(btn);
+      });
+    }
+
+    function renderSelectors() {
+      const root = document.getElementById("selectors");
+      root.innerHTML = "";
+      CATALOG.forEach((cat, idx) => {
+        const current = getSelected(cat.id);
+        const det = document.createElement("details");
+        det.className = "cat";
+        if (idx < 3) det.open = true;
+
+        const sum = document.createElement("summary");
+        sum.innerHTML = `
+          <span>${cat.title}</span>
+          <span class="cat-meta"><span>${current.name}</span><span class="check">✓</span></span>
+        `;
+        det.appendChild(sum);
+
+        const opts = document.createElement("div");
+        opts.className = "options";
+        cat.items.forEach(item => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "opt" + (current.id === item.id ? " selected" : "");
+          btn.innerHTML = `
+            <span class="name">${item.name}</span>
+            <span class="sub"><span>${item.weight} g</span><span>$${item.price}</span></span>
+          `;
+          btn.onclick = () => {
+            state.selected[cat.id] = item.id;
+            renderAll();
+          };
+          opts.appendChild(btn);
+        });
+        det.appendChild(opts);
+        root.appendChild(det);
+      });
+    }
+
+    function renderAll() {
+      renderBikeSVG();
+      updateStats();
+      renderSwatches();
+      renderSelectors();
+    }
+
+    const dialog = document.getElementById("sheetDialog");
+    document.getElementById("sheetBtn").onclick = () => {
+      const tbody = document.getElementById("sheetBody");
+      tbody.innerHTML = "";
+      let totalW = 0, totalP = 0;
+      CATALOG.forEach(cat => {
+        const item = getSelected(cat.id);
+        totalW += item.weight;
+        totalP += item.price;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${cat.title}</td><td>${item.name}</td><td>${item.weight} g</td><td>$${item.price}</td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("sheetSummary").textContent =
+        `Ընդհանուր քաշ՝ ${(totalW / 1000).toFixed(2)} kg · Ընդհանուր գին՝ $${totalP.toLocaleString()}`;
+      dialog.showModal();
+    };
+    document.getElementById("closeDialogBtn").onclick = () => dialog.close();
+    document.getElementById("copyBtn").onclick = async () => {
+      const lines = CATALOG.map(cat => {
+        const i = getSelected(cat.id);
+        return `- ${cat.title}: ${i.name} (${i.weight} g, $${i.price})`;
+      });
+      await navigator.clipboard?.writeText(lines.join("\n"));
+    };
+    document.getElementById("resetBtn").onclick = () => {
+      CATALOG.forEach(cat => { state.selected[cat.id] = cat.items[0].id; });
+      state.frameColor = FRAME_COLORS[1].hex;
+      state.accentColor = ACCENT_COLORS[1].hex;
+      renderAll();
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
